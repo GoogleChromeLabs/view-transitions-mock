@@ -71,6 +71,13 @@ const maybeDisconnectObserver = () => {
 const setupInitiated = new WeakSet<ViewTransition>();
 const updateCallbackScheduled = new WeakSet<ViewTransition>();
 
+// Monotonic creation index per ViewTransition for creation-order callback invocation
+// @ref https://drafts.csswg.org/css-view-transitions-2/#viewtransition-creation-index
+let nextViewTransitionIndex = 0;
+const creationIndices = new WeakMap<ViewTransition, number>();
+const getCreationIndex = (transition: ViewTransition): number =>
+  creationIndices.get(transition) ?? 0;
+
 // @TODO: Implement https://drafts.csswg.org/css-view-transitions-1/#page-visibility-change-steps
 
 // update callback queue – A list, initially empty.
@@ -267,7 +274,8 @@ const canHostViewTransition = (element: Element | null): boolean => {
   return true;
 };
 
-// Collects all active transitions on document and elements without duplicates.
+// Collects all active transitions on document and elements without duplicates,
+// sorted in ascending ViewTransition creation order.
 // @ref https://drafts.csswg.org/css-view-transitions-2/#perform-pending-transition-operations
 const getActiveTransitions = (): ViewTransition[] => {
   const transitions: ViewTransition[] = [];
@@ -281,6 +289,8 @@ const getActiveTransitions = (): ViewTransition[] => {
       transitions.push(transition);
     }
   }
+
+  transitions.sort((a, b) => getCreationIndex(a) - getCreationIndex(b));
 
   return transitions;
 };
@@ -316,10 +326,12 @@ function startViewTransition(
   // 1. Let document be this’s relevant global object’s associated document.
   // @NOTIMPLEMENTED
 
-  // 2. Let viewTransition be a new ViewTransition object in document’s relevant Realm, with root element set to this.
+  // 2. Let viewTransition be a new ViewTransition object in document’s relevant Realm,
+  // with root element set to this and creation index set to document’s next view transition index.
   setAllowClassCreation(true);
   const transition = new ViewTransition();
   setAllowClassCreation(false);
+  creationIndices.set(transition, nextViewTransitionIndex++);
   transition.transitionRoot = rootElement;
 
   // 3. If callbackOptions is a ViewTransitionUpdateCallback, set viewTransition’s update callback to callbackOptions.
@@ -440,19 +452,28 @@ const schedulePendingSetup = () => {
 };
 
 const performPendingSetup = () => {
-  const transitions = getActiveTransitions();
+  // 1. Flush the update callback queue before capturing old state for pending transitions.
+  flushTheUpdateCallbackQueue(() => {
+    const transitions = getActiveTransitions();
+    let scheduledAny = false;
 
-  for (const transition of transitions) {
-    if (transition.phase === "done") continue;
+    for (const transition of transitions) {
+      if (transition.phase === "done") continue;
 
-    if (
-      transition.phase === "pending-capture" &&
-      !setupInitiated.has(transition)
-    ) {
-      setupInitiated.add(transition);
-      setupViewTransition(transition);
+      if (
+        transition.phase === "pending-capture" &&
+        !setupInitiated.has(transition)
+      ) {
+        setupInitiated.add(transition);
+        setupViewTransition(transition);
+        scheduledAny = true;
+      }
     }
-  }
+
+    if (scheduledAny) {
+      flushTheUpdateCallbackQueue();
+    }
+  });
 };
 
 const scheduleAnimationFrame = () => {
@@ -470,30 +491,39 @@ const scheduleAnimationFrame = () => {
 
 // @ref https://drafts.csswg.org/css-view-transitions-2/#perform-pending-transition-operations
 const performAnimationFrame = () => {
-  const transitions = getActiveTransitions();
+  // 1. Flush the update callback queue.
+  flushTheUpdateCallbackQueue(() => {
+    const transitions = getActiveTransitions();
+    let scheduledAny = false;
 
-  for (const transition of transitions) {
-    // 4.1. If transition’s phase is "done", then continue.
-    if (transition.phase === "done") continue;
+    for (const transition of transitions) {
+      // 6.1. If transition’s phase is "done", then continue.
+      if (transition.phase === "done") continue;
 
-    // 4.2. If transition’s phase is "pending-capture", then setup view transition for transition.
-    if (
-      transition.phase === "pending-capture" &&
-      !setupInitiated.has(transition)
-    ) {
-      setupInitiated.add(transition);
-      setupViewTransition(transition);
+      // 6.2. If transition’s phase is "pending-capture", then setup view transition for transition.
+      if (
+        transition.phase === "pending-capture" &&
+        !setupInitiated.has(transition)
+      ) {
+        setupInitiated.add(transition);
+        setupViewTransition(transition);
+        scheduledAny = true;
+      }
+      // 6.3. Otherwise, if transition’s phase is "animating", then handle transition frame for transition.
+      else if (transition.phase === "animating") {
+        handleTransitionFrame(transition);
+      }
     }
-    // 4.3. Otherwise, if transition’s phase is "animating", then handle transition frame for transition.
-    else if (transition.phase === "animating") {
-      handleTransitionFrame(transition);
-    }
-  }
 
-  // Keep the rendering loop alive only if transitions are still animating.
-  if (getActiveTransitions().some((t) => t.phase === "animating")) {
-    scheduleAnimationFrame();
-  }
+    if (scheduledAny) {
+      flushTheUpdateCallbackQueue();
+    }
+
+    // Keep the rendering loop alive only if transitions are still animating.
+    if (getActiveTransitions().some((t) => t.phase === "animating")) {
+      scheduleAnimationFrame();
+    }
+  });
 };
 
 // @ref https://drafts.csswg.org/css-view-transitions-2/#setup-view-transition-algorithm
@@ -501,36 +531,27 @@ const setupViewTransition = (transition: ViewTransition) => {
   // 1. Let document be transition’s relevant global object’s associated document.
   // @NOTIMPLEMENTED
 
-  // 2. Flush the update callback queue.
-  // Continue steps 3-5 once any previously queued update callbacks (and their microtask
-  // checkpoints) have drained, while staying inside the current macrotask turn.
-  flushTheUpdateCallbackQueue(() => {
-    // Abort if flushing a previous update callback skipped or finished this transition.
-    if (transition.phase === "done") return;
+  // 2. If transition’s root element does not qualify to be a view transition scope,
+  // then skip the view transition with an "InvalidStateError" DOMException, and return.
+  if (!canHostViewTransition(transition.transitionRoot)) {
+    skipTheViewTransition(
+      transition,
+      new DOMException(
+        "Skipped ViewTransition because root element does not qualify to be a view transition scope",
+        "InvalidStateError",
+      ),
+    );
+    return;
+  }
 
-    // 3. Capture the old state for transition.
-    // Verify the root element has a rendered principal box qualifying for layout containment.
-    if (!canHostViewTransition(transition.transitionRoot)) {
-      skipTheViewTransition(
-        transition,
-        new DOMException(
-          "Skipped ViewTransition because root element does not qualify for layout containment",
-          "InvalidStateError",
-        ),
-      );
-      return;
-    }
+  // 3. Capture the old state for transition.
+  // @NOTIMPLEMENTED
 
-    // 4. Set document’s rendering suppression for view transitions to true.
-    renderingSuppression = true;
+  // 4. Set document’s rendering suppression for view transitions to true.
+  renderingSuppression = true;
 
-    // 5. Schedule and flush this transition’s update callback.
-    // 5.1. Schedule the update callback for transition.
-    scheduleTheUpdateCallback(transition);
-
-    // 5.2. Flush the update callback queue.
-    flushTheUpdateCallbackQueue();
-  });
+  // 5. Schedule the update callback for transition.
+  scheduleTheUpdateCallback(transition);
 };
 
 // @ref https://drafts.csswg.org/css-view-transitions-2/#schedule-the-update-callback
@@ -621,6 +642,12 @@ const yieldMicrotasks = (count: number, callback: () => void) => {
 };
 
 const drainUpdateCallbackQueue = () => {
+  if (updateCallbackQueue.length > 1) {
+    updateCallbackQueue.sort(
+      (a, b) => getCreationIndex(a) - getCreationIndex(b),
+    );
+  }
+
   const transition = updateCallbackQueue.shift();
   if (!transition) {
     flushingUpdateCallbackQueue = false;

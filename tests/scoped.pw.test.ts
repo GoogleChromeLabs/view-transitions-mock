@@ -488,6 +488,54 @@ test.describe("Concurrent Element-Scoped View Transitions", () => {
     expect(result.el2StillActive).toBe(true);
     expect(result.t2ReadyRejected).toBe(false);
   });
+
+  test("It should invoke update callbacks in ViewTransition creation order across element, document, and skipped transitions", async ({
+    page,
+  }) => {
+    const result = await page.evaluate(async () => {
+      // 1. Element transition created before document transition must run its callback first
+      const el = document.createElement("div");
+      document.body.appendChild(el);
+
+      const order1: string[] = [];
+      const tEl = el.startViewTransition(() => {
+        order1.push("element");
+      });
+      const tDoc = document.startViewTransition(() => {
+        order1.push("document");
+      });
+      await Promise.all([tEl.finished, tDoc.finished]);
+
+      // 2. Transitions skipped in reverse creation order must still run callbacks in creation order
+      const elA = document.createElement("div");
+      const elB = document.createElement("div");
+      document.body.appendChild(elA);
+      document.body.appendChild(elB);
+
+      const order2: string[] = [];
+      const tA = elA.startViewTransition(() => {
+        order2.push("A");
+      });
+      const tB = elB.startViewTransition(() => {
+        order2.push("B");
+      });
+      // Skip B first, then A
+      tB.skipTransition();
+      tA.skipTransition();
+
+      await Promise.all([
+        tA.ready.catch(() => {}),
+        tB.ready.catch(() => {}),
+        tA.finished,
+        tB.finished,
+      ]);
+
+      return { order1, order2 };
+    });
+
+    expect(result.order1).toEqual(["element", "document"]);
+    expect(result.order2).toEqual(["A", "B"]);
+  });
 });
 
 test.describe("Nested / Enclosing View Transitions", () => {
