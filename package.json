@@ -61,7 +61,7 @@
     },
     "homepage": "https://github.com/GoogleChromeLabs/view-transitions-mock#readme",
     "devDependencies": {
-        "@playwright/test": "^1.65.1",
+        "@playwright/test": "^1.66.0",
         "@types/node": "^26.6.11",
         "concurrently": "^10.0.7",
         "esbuild": "^0.28.2",
