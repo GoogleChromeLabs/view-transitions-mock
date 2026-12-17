@@ -194,30 +194,30 @@
   <g id="flow-connectors">
     <!-- Left Fork (State A -> Top & Bottom Tracks) -->
     <g fill="none" stroke="#929292" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M 260 514 L 286 514"/>
-      <path d="M 286 514 Q 302 514 302 498 L 302 366 Q 302 350 318 350 L 335 350"/>
-      <path d="M 286 514 Q 302 514 302 530 L 302 662 Q 302 678 318 678 L 335 678"/>
+      <path d="M 260 466 L 300 466"/>
+      <path d="M 300 466 Q 316 466 316 450 L 316 318 Q 316 302 332 302 L 357 302"/>
+      <path d="M 300 466 Q 316 466 316 482 L 316 614 Q 316 630 332 630 L 357 630"/>
     </g>
     <!-- Arrowhead into Native Implementation -->
-    <polygon points="346,350 332,342 332,358" fill="#929292"/>
+    <polygon points="368,302 354,294 354,310" fill="#929292"/>
     <!-- Arrowhead into view-transitions-mock -->
-    <polygon points="346,678 332,670 332,686" fill="#929292"/>
+    <polygon points="368,630 354,622 354,638" fill="#929292"/>
 
     <!-- Right Merge (Top & Bottom Tracks -> State B) -->
     <g fill="none" stroke="#929292" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M 1692 350 L 1722 350 Q 1738 350 1738 366 L 1738 498 Q 1738 514 1754 514"/>
-      <path d="M 1692 678 L 1722 678 Q 1738 678 1738 662 L 1738 530 Q 1738 514 1754 514"/>
-      <path d="M 1754 514 L 1767 514"/>
+      <path d="M 1668 302 L 1708 302 Q 1724 302 1724 318 L 1724 450 Q 1724 466 1740 466"/>
+      <path d="M 1668 630 L 1708 630 Q 1724 630 1724 614 L 1724 482 Q 1724 466 1740 466"/>
+      <path d="M 1740 466 L 1767 466"/>
     </g>
     <!-- Arrowhead into State B -->
-    <polygon points="1778,514 1764,506 1764,522" fill="#929292"/>
+    <polygon points="1778,466 1764,458 1764,474" fill="#929292"/>
   </g>
 
   <!-- ================================================================ -->
   <!-- STATE A (Left Browser Card)                                      -->
   <!-- ================================================================ -->
   <g id="state-a">
-    <g transform="translate(44, 396)" filter="url(#glow-pink)">
+    <g transform="translate(44, 348)" filter="url(#glow-pink)">
       <!-- Browser Frame -->
       <rect x="0" y="0" width="216" height="236" rx="18" fill="#f05da7" stroke="#cb2979" stroke-width="5.5"/>
       <!-- Window Control Dots -->
@@ -252,15 +252,14 @@
         <rect x="144" y="200" width="38" height="3.2" rx="1.6"/>
       </g>
     </g>
-    <text x="152" y="670" text-anchor="middle" class="state-label" fill="#c72c71">STATE A</text>
+    <text x="152" y="622" text-anchor="middle" class="state-label" fill="#c72c71">STATE A</text>
   </g>
 
   <!-- ================================================================ -->
   <!-- TOP TRACK: NATIVE IMPLEMENTATION                                 -->
   <!-- ================================================================ -->
   <g id="track-native">
-    <text x="1020" y="206" text-anchor="middle" class="track-heading">NATIVE IMPLEMENTATION</text>
-    <rect x="348" y="222" width="1344" height="256" rx="22" fill="#ffffff" stroke="#929292" stroke-width="3.5"/>
+    <text x="372" y="224" text-anchor="start" class="track-heading">NATIVE IMPLEMENTATION</text>
     <line x1="482" y1="302.0" x2="493" y2="302.0" stroke="#5e5e5e" stroke-width="2.8"/>
     <polygon points="501,302.0 492,296.5 492,307.5" fill="#5e5e5e"/>
     <line x1="614" y1="302.0" x2="625" y2="302.0" stroke="#5e5e5e" stroke-width="2.8"/>
@@ -373,8 +372,7 @@
   <!-- BOTTOM TRACK: VIEW-TRANSITIONS-MOCK                              -->
   <!-- ================================================================ -->
   <g id="track-mock">
-    <text x="1020" y="534" text-anchor="middle" class="track-heading">VIEW-TRANSITIONS-MOCK</text>
-    <rect x="348" y="550" width="1344" height="256" rx="22" fill="#ffffff" stroke="#929292" stroke-width="3.5"/>
+    <text x="372" y="552" text-anchor="start" class="track-heading">VIEW-TRANSITIONS-MOCK</text>
     <line x1="482" y1="630.0" x2="493" y2="630.0" stroke="#5e5e5e" stroke-width="2.8"/>
     <polygon points="501,630.0 492,624.5 492,635.5" fill="#5e5e5e"/>
     <line x1="614" y1="630.0" x2="625" y2="630.0" stroke="#5e5e5e" stroke-width="2.8"/>
@@ -493,7 +491,7 @@
   <!-- STATE B (Right Browser Card)                                     -->
   <!-- ================================================================ -->
   <g id="state-b">
-    <g transform="translate(1780, 396)" filter="url(#glow-teal)">
+    <g transform="translate(1780, 348)" filter="url(#glow-teal)">
       <!-- Browser Frame -->
       <rect x="0" y="0" width="216" height="236" rx="18" fill="#1ee4cc" stroke="#05a89c" stroke-width="5.5"/>
       <!-- Window Control Dots -->
@@ -535,7 +533,7 @@
         <rect x="144" y="200" width="38" height="3.2" rx="1.6"/>
       </g>
     </g>
-    <text x="1888" y="670" text-anchor="middle" class="state-label" fill="#00a89c">STATE B</text>
+    <text x="1888" y="622" text-anchor="middle" class="state-label" fill="#00a89c">STATE B</text>
   </g>
 
   <!-- ================================================================ -->
