@@ -698,6 +698,106 @@ test.describe("Nested / Enclosing View Transitions", () => {
     expect(result.inner2Err).toBeNull();
     expect(result.innerStillActiveAfterOuterSkip).toBe(true);
   });
+
+  test("It should skip a scoped transition started inside an active ancestor transition with InvalidStateError", async ({
+    page,
+  }) => {
+    const result = await page.evaluate(async () => {
+      // 1. Descendant started while ancestor element transition is active
+      const outer = document.createElement("div");
+      const inner = document.createElement("div");
+      outer.appendChild(inner);
+      document.body.appendChild(outer);
+
+      const tOuter = outer.startViewTransition(() => {});
+      let innerCbRan = false;
+      const tInner = inner.startViewTransition(() => {
+        innerCbRan = true;
+      });
+
+      const innerAVTImmediate = inner.activeViewTransition;
+      const outerStillActive = outer.activeViewTransition === tOuter;
+
+      let innerReadyErr: string | null = null;
+      try {
+        await tInner.ready;
+      } catch (e: any) {
+        innerReadyErr = e.name;
+      }
+      const innerFinished = await tInner.finished;
+      await tOuter.ready;
+      const outerFinished = await tOuter.finished;
+
+      // 2. Element transition started while document.activeViewTransition is active
+      const tDoc = document.startViewTransition(() => {});
+      let childOfDocCbRan = false;
+      const tChildOfDoc = outer.startViewTransition(() => {
+        childOfDocCbRan = true;
+      });
+
+      let childOfDocReadyErr: string | null = null;
+      try {
+        await tChildOfDoc.ready;
+      } catch (e: any) {
+        childOfDocReadyErr = e.name;
+      }
+      const childOfDocFinished = await tChildOfDoc.finished;
+      await tDoc.ready;
+      const docFinished = await tDoc.finished;
+
+      // 3. Shadow DOM descendant started while shadow host transition is active
+      const host = document.createElement("div");
+      document.body.appendChild(host);
+      const shadow = host.attachShadow({ mode: "open" });
+      const shadowChild = document.createElement("div");
+      shadow.appendChild(shadowChild);
+
+      const tHost = host.startViewTransition(() => {});
+      const tShadowChild = shadowChild.startViewTransition(() => {});
+
+      let shadowChildReadyErr: string | null = null;
+      try {
+        await tShadowChild.ready;
+      } catch (e: any) {
+        shadowChildReadyErr = e.name;
+      }
+      const shadowChildFinished = await tShadowChild.finished;
+      await tHost.ready;
+      const hostFinished = await tHost.finished;
+
+      return {
+        innerAVTImmediate,
+        outerStillActive,
+        innerCbRan,
+        innerReadyErr,
+        innerFinished,
+        outerFinished,
+        childOfDocCbRan,
+        childOfDocReadyErr,
+        childOfDocFinished,
+        docFinished,
+        shadowChildReadyErr,
+        shadowChildFinished,
+        hostFinished,
+      };
+    });
+
+    expect(result.innerAVTImmediate).toBeNull();
+    expect(result.outerStillActive).toBe(true);
+    expect(result.innerCbRan).toBe(true);
+    expect(result.innerReadyErr).toBe("InvalidStateError");
+    expect(result.innerFinished).toEqual({ skipped: true });
+    expect(result.outerFinished).toEqual({ skipped: false });
+
+    expect(result.childOfDocCbRan).toBe(true);
+    expect(result.childOfDocReadyErr).toBe("InvalidStateError");
+    expect(result.childOfDocFinished).toEqual({ skipped: true });
+    expect(result.docFinished).toEqual({ skipped: false });
+
+    expect(result.shadowChildReadyErr).toBe("InvalidStateError");
+    expect(result.shadowChildFinished).toEqual({ skipped: true });
+    expect(result.hostFinished).toEqual({ skipped: false });
+  });
 });
 
 test.describe("Layout Containment Eligibility (InvalidStateError)", () => {
@@ -987,6 +1087,7 @@ test.describe("Granular Mode Interoperability (Native Document VT + Mocked Scope
     await page.goto("http://localhost:7357/tests/test-page.html");
 
     const result = await page.evaluate(async () => {
+      const hasNativeScoped = "startViewTransition" in Element.prototype;
       (window as any).register();
 
       const outer = document.createElement("div");
@@ -1013,13 +1114,27 @@ test.describe("Granular Mode Interoperability (Native Document VT + Mocked Scope
         tDocEl.transitionRoot === document.documentElement;
       await tDocEl.finished;
 
+      // Starting a mocked element transition while native document.activeViewTransition is active
+      // must skip the inner transition with InvalidStateError
+      const tDocActive = document.startViewTransition(() => {});
+      const tInnerBlocked = inner.startViewTransition(() => {});
+      let innerBlockedErr: string | null = null;
+      try {
+        await tInnerBlocked.ready;
+      } catch (e: any) {
+        innerBlockedErr = e.name;
+      }
+      await Promise.all([tInnerBlocked.finished, tDocActive.finished]);
+
       return {
+        hasNativeScoped,
         innerInstanceOf: tInner instanceof ViewTransition,
         docInstanceOf: tDoc instanceof ViewTransition,
         docRootMatches,
         docElAVTMatches,
         innerAVTMatches,
         docElDelegates,
+        innerBlockedErr,
         allCleared:
           inner.activeViewTransition === null &&
           document.activeViewTransition === null &&
@@ -1033,6 +1148,9 @@ test.describe("Granular Mode Interoperability (Native Document VT + Mocked Scope
     expect(result.docElAVTMatches).toBe(true);
     expect(result.innerAVTMatches).toBe(true);
     expect(result.docElDelegates).toBe(true);
+    if (!result.hasNativeScoped) {
+      expect(result.innerBlockedErr).toBe("InvalidStateError");
+    }
     expect(result.allCleared).toBe(true);
   });
 });

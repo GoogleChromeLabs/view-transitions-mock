@@ -116,6 +116,52 @@ const ATOMIC_INLINE_HTML_TAGS = new Set([
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
 
+// Returns the parent element in the flat tree (crossing Shadow DOM boundaries).
+const getFlatTreeParentElement = (element: Element): Element | null => {
+  if (element.assignedSlot) {
+    return element.assignedSlot;
+  }
+
+  const parentNode = element.parentNode;
+  if (!parentNode) {
+    return null;
+  }
+
+  if (parentNode instanceof Element) {
+    return parentNode;
+  }
+
+  if (parentNode instanceof ShadowRoot) {
+    return parentNode.host;
+  }
+
+  return null;
+};
+
+// Checks whether any flat-tree ancestor element has an active view transition.
+// @ref https://drafts.csswg.org/css-view-transitions-2/#dom-element-startviewtransition
+const hasAncestorWithActiveViewTransition = (element: Element): boolean => {
+  let ancestor = getFlatTreeParentElement(element);
+  while (ancestor) {
+    if (elementActiveViewTransitions.has(ancestor)) {
+      return true;
+    }
+
+    if (ancestor === window.document.documentElement) {
+      if (documentActiveViewTransition !== null) {
+        return true;
+      }
+      if (!documentMocked && window.document.activeViewTransition != null) {
+        return true;
+      }
+    }
+
+    ancestor = getFlatTreeParentElement(ancestor);
+  }
+
+  return false;
+};
+
 // Checks whether an element has a rendered principal box that qualifies for layout containment.
 // @ref https://drafts.csswg.org/css-view-transitions-2/#dom-element-startviewtransition (step 4)
 const canHostViewTransition = (element: Element | null): boolean => {
@@ -247,6 +293,21 @@ function startViewTransition(
       transition,
       new DOMException(
         "Skipped ViewTransition because root element is not connected",
+        "InvalidStateError",
+      ),
+    );
+    return transition;
+  }
+
+  // 5. If any flat tree ancestor element of this has an active view transition
+  // (either via ancestor’s element active view transition or, if ancestor is the document element,
+  // document’s active view transition), skip viewTransition with an "InvalidStateError" DOMException,
+  // and return viewTransition.
+  if (hasAncestorWithActiveViewTransition(rootElement)) {
+    skipTheViewTransition(
+      transition,
+      new DOMException(
+        "Skipped ViewTransition because an ancestor element has an active view transition",
         "InvalidStateError",
       ),
     );
