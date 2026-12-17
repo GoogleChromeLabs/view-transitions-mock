@@ -69,4 +69,68 @@ test.describe("View Transitions Level 2 Features", () => {
     });
     expect(result).toBe(true);
   });
+
+  test("It should accept shadowRoots in StartViewTransitionOptions and reject invalid values", async ({
+    page,
+  }) => {
+    const result = await page.evaluate(async () => {
+      const host = document.createElement("div");
+      document.body.appendChild(host);
+      const shadowRoot = host.attachShadow({ mode: "open" });
+
+      let docCbRan = false;
+      const tDoc = document.startViewTransition({
+        update: () => {
+          docCbRan = true;
+        },
+        shadowRoots: [shadowRoot],
+      });
+      const docFinished = await tDoc.finished;
+
+      let elCbRan = false;
+      const tEl = host.startViewTransition({
+        update: () => {
+          elCbRan = true;
+        },
+        shadowRoots: [shadowRoot],
+      });
+      const elFinished = await tEl.finished;
+
+      let nonShadowRootErr: string | null = null;
+      try {
+        host.startViewTransition({
+          update: () => {},
+          shadowRoots: [document.createElement("div") as unknown as ShadowRoot],
+        });
+      } catch (e: any) {
+        nonShadowRootErr = e.name;
+      }
+
+      let nullShadowRootsErr: string | null = null;
+      try {
+        host.startViewTransition({
+          update: () => {},
+          shadowRoots: null as unknown as ShadowRoot[],
+        });
+      } catch (e: any) {
+        nullShadowRootsErr = e.name;
+      }
+
+      return {
+        docCbRan,
+        docFinished,
+        elCbRan,
+        elFinished,
+        nonShadowRootErr,
+        nullShadowRootsErr,
+      };
+    });
+
+    expect(result.docCbRan).toBe(true);
+    expect(result.docFinished).toEqual({ skipped: false });
+    expect(result.elCbRan).toBe(true);
+    expect(result.elFinished).toEqual({ skipped: false });
+    expect(result.nonShadowRootErr).toBe("TypeError");
+    expect(result.nullShadowRootsErr).toBe("TypeError");
+  });
 });

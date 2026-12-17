@@ -43,6 +43,7 @@ type ViewTransitionUpdateCallback = () => any;
 interface StartViewTransitionOptions {
   update?: ViewTransitionUpdateCallback | null;
   types?: string[] | null;
+  shadowRoots?: ShadowRoot[];
 }
 
 interface ViewTransitionTypeSet extends Set<string> {}

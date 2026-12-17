@@ -313,6 +313,20 @@ function startViewTransition(
       : window.document.startViewTransition()) as unknown as ViewTransition;
   }
 
+  if (
+    params &&
+    typeof params === "object" &&
+    params.shadowRoots !== undefined
+  ) {
+    for (const shadowRoot of params.shadowRoots) {
+      if (!(shadowRoot instanceof ShadowRoot)) {
+        throw new TypeError(
+          "Failed to convert value to 'ShadowRoot' in StartViewTransitionOptions.shadowRoots",
+        );
+      }
+    }
+  }
+
   // @ref https://drafts.csswg.org/css-view-transitions-2/#dom-document-startviewtransition
   // Perform the Element startViewTransition() method steps for the document root element.
   const rootElement: Element | null = isDocumentCall
