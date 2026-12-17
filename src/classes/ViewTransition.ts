@@ -7,6 +7,7 @@ import WatchablePromise from "watchable-promise";
 
 import {
   type ViewTransition as ViewTransitionInterface,
+  type ViewTransitionResult,
   type ViewTransitionUpdateCallback,
   type ViewTransitionPhase,
   possibleViewTransitionPhases,
@@ -25,7 +26,7 @@ export { setAllowClassCreation };
 
 class ViewTransition implements ViewTransitionInterface {
   // The promises and their resolve/reject functions
-  #finished: WatchablePromise<void>;
+  #finished: WatchablePromise<ViewTransitionResult>;
   #ready: WatchablePromise<void>;
   #updateCallbackDone: WatchablePromise<void>;
 
@@ -84,8 +85,7 @@ class ViewTransition implements ViewTransitionInterface {
     return this.#ready;
   }
 
-  // @TODO: The spec defines this as Promise<undefined>
-  get finished(): WatchablePromise<void> {
+  get finished(): WatchablePromise<ViewTransitionResult> {
     return this.#finished;
   }
 

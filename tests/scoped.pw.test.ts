@@ -161,7 +161,7 @@ test.describe("Element-Scoped View Transitions Basics", () => {
       // 1. Normal flow
       const vt1 = div.startViewTransition(() => {});
       const order1 = watch(vt1);
-      await vt1.finished;
+      const finished1 = await vt1.finished;
 
       // 2. Skip immediately with async callback (finished must wait for callback)
       const seq2: string[] = [];
@@ -174,7 +174,7 @@ test.describe("Element-Scoped View Transitions Basics", () => {
       vt2.updateCallbackDone.then(() => seq2.push("updateCallbackDone"));
       vt2.finished.then(() => seq2.push("finished"));
       vt2.skipTransition();
-      await vt2.finished;
+      const finished2 = await vt2.finished;
 
       // 3. Callback throws error
       const vt3 = div.startViewTransition(() => {
@@ -190,10 +190,11 @@ test.describe("Element-Scoped View Transitions Basics", () => {
       const order4 = watch(vt4);
       await vt4.finished.catch(() => {});
 
-      return { order1, seq2, order3, order4 };
+      return { order1, finished1, seq2, finished2, order3, order4 };
     });
 
     expect(result.order1).toEqual(["updateCallbackDone", "ready", "finished"]);
+    expect(result.finished1).toEqual({ skipped: false });
     expect(result.seq2).toEqual([
       "readyCatch:AbortError",
       "cb-start",
@@ -201,6 +202,7 @@ test.describe("Element-Scoped View Transitions Basics", () => {
       "updateCallbackDone",
       "finished",
     ]);
+    expect(result.finished2).toEqual({ skipped: true });
     expect(result.order3).toEqual([
       "updateCallbackDoneCatch:TypeError",
       "readyCatch:TypeError",
@@ -717,7 +719,7 @@ test.describe("Layout Containment Eligibility (InvalidStateError)", () => {
         readyErr1 = e.name;
       }
       await vt1.updateCallbackDone;
-      await vt1.finished;
+      const finished1 = await vt1.finished;
 
       // 2. Disconnected element with throwing callback
       const disconnected2 = document.createElement("div");
@@ -760,6 +762,7 @@ test.describe("Layout Containment Eligibility (InvalidStateError)", () => {
         avtImmediate,
         cbRan,
         readyErr1,
+        finished1,
         readyErr2,
         ucdErr2,
         finishedErr2,
@@ -770,6 +773,7 @@ test.describe("Layout Containment Eligibility (InvalidStateError)", () => {
     expect(result.avtImmediate).toBeNull();
     expect(result.cbRan).toBe(true);
     expect(result.readyErr1).toBe("InvalidStateError");
+    expect(result.finished1).toEqual({ skipped: true });
     expect(result.readyErr2).toBe("InvalidStateError");
     expect(result.ucdErr2).toBe("cb-fail");
     expect(result.finishedErr2).toBe("cb-fail");

@@ -25,8 +25,12 @@ declare global {
   }
 }
 
+interface ViewTransitionResult {
+  skipped: boolean;
+}
+
 interface ViewTransition {
-  readonly finished: Promise<void>;
+  readonly finished: Promise<ViewTransitionResult>;
   readonly ready: Promise<void>;
   readonly updateCallbackDone: Promise<void>;
   readonly types: ViewTransitionTypeSet;
@@ -63,6 +67,7 @@ type RegistrationTrigger = {
 export { possibleViewTransitionPhases };
 export type {
   ViewTransition,
+  ViewTransitionResult,
   ViewTransitionUpdateCallback,
   StartViewTransitionOptions,
   ViewTransitionTypeSet,

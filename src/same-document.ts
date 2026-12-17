@@ -487,12 +487,12 @@ const skipTheViewTransition = (
   // In that case, this step is a no-op.
   transition.ready.reject(reason);
 
-  // 8. Resolve transition’s finished promise with the result of reacting to transition’s update callback done promise:
-  //   - If the promise was fulfilled, then return undefined.
-  //   - If the promise was rejected, finished rejects with the same reason.
+  // 8. React to transition’s update callback done promise:
+  //   - If fulfilled, resolve transition’s finished promise with a ViewTransitionResult whose skipped member is true.
+  //   - If rejected, reject transition’s finished promise with the same reason.
   transition.updateCallbackDone.then(
     () => {
-      transition.finished.resolve(undefined);
+      transition.finished.resolve({ skipped: true });
     },
     (error) => {
       transition.finished.reject(error);
@@ -570,8 +570,8 @@ const handleTransitionFrame = (transition: ViewTransition) => {
     // 4.2 Clear view transition transition.
     clearViewTransition(transition);
 
-    // 4.3 Resolve transition’s finished promise.
-    transition.finished.resolve(undefined);
+    // 4.3 Resolve transition’s finished promise with a ViewTransitionResult whose skipped member is false.
+    transition.finished.resolve({ skipped: false });
 
     // 4.4 Return.
     return;

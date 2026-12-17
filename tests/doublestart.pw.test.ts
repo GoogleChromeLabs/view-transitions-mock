@@ -83,12 +83,17 @@ test.describe("View Transitions Mock Double startViewTransition", () => {
         t2ReadyRejected = e instanceof DOMException;
       }
 
-      await t2.finished;
+      const [t1Finished, t2Finished] = await Promise.all([
+        t1.finished,
+        t2.finished,
+      ]);
 
-      return { t1ReadyRejected, t2ReadyRejected };
+      return { t1ReadyRejected, t2ReadyRejected, t1Finished, t2Finished };
     });
 
     expect(result.t1ReadyRejected).toBe(true);
     expect(result.t2ReadyRejected).toBe(false);
+    expect(result.t1Finished).toEqual({ skipped: true });
+    expect(result.t2Finished).toEqual({ skipped: false });
   });
 });

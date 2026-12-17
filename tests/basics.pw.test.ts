@@ -109,4 +109,46 @@ test.describe("View Transitions Mock Basics", () => {
 
     expect(result.readyRejected).toBe(true);
   });
+
+  test("It should resolve finished with ViewTransitionResult indicating skipped state", async ({
+    page,
+  }) => {
+    const result = await page.evaluate(async () => {
+      const tNormal = document.startViewTransition(() => {});
+      const normalResult = await tNormal.finished;
+
+      const tSkippedBeforeReady = document.startViewTransition(() => {});
+      tSkippedBeforeReady.skipTransition();
+      await tSkippedBeforeReady.ready.catch(() => {});
+      const skippedBeforeReadyResult = await tSkippedBeforeReady.finished;
+
+      const tSkippedAfterReady = document.startViewTransition(() => {});
+      await tSkippedAfterReady.ready;
+      tSkippedAfterReady.skipTransition();
+      const skippedAfterReadyResult = await tSkippedAfterReady.finished;
+
+      const tRejected = document.startViewTransition(() => {
+        throw new Error("boom");
+      });
+      let rejectedMessage: string | null = null;
+      await tRejected.ready.catch(() => {});
+      try {
+        await tRejected.finished;
+      } catch (e: any) {
+        rejectedMessage = e.message;
+      }
+
+      return {
+        normalResult,
+        skippedBeforeReadyResult,
+        skippedAfterReadyResult,
+        rejectedMessage,
+      };
+    });
+
+    expect(result.normalResult).toEqual({ skipped: false });
+    expect(result.skippedBeforeReadyResult).toEqual({ skipped: true });
+    expect(result.skippedAfterReadyResult).toEqual({ skipped: true });
+    expect(result.rejectedMessage).toBe("boom");
+  });
 });
