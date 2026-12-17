@@ -210,8 +210,8 @@ const hasAncestorWithActiveViewTransition = (element: Element): boolean => {
   return false;
 };
 
-// Checks whether an element has a rendered principal box that qualifies for layout containment.
-// @ref https://drafts.csswg.org/css-view-transitions-2/#dom-element-startviewtransition (step 4)
+// Checks whether an element qualifies to be a view transition scope.
+// @ref https://drafts.csswg.org/css-view-transitions-2/#qualifies-to-be-a-view-transition-scope
 const canHostViewTransition = (element: Element | null): boolean => {
   if (!element || !element.isConnected) {
     return false;
@@ -253,7 +253,7 @@ const canHostViewTransition = (element: Element | null): boolean => {
   }
 
   // An element with a flat-tree ancestor that skips its contents (content-visibility: hidden) is not rendered.
-  let parent = element.parentElement;
+  let parent = getFlatTreeParentElement(element);
   while (parent) {
     if (
       window.getComputedStyle(parent).getPropertyValue("content-visibility") ===
@@ -261,7 +261,7 @@ const canHostViewTransition = (element: Element | null): boolean => {
     ) {
       return false;
     }
-    parent = parent.parentElement;
+    parent = getFlatTreeParentElement(parent);
   }
 
   return true;
@@ -333,14 +333,13 @@ function startViewTransition(
     transition.updateCallback = updateCallback;
   }
 
-  // 4. If this is disconnected (or document has no root element), skip viewTransition immediately
+  // 4. If this does not qualify to be a view transition scope, skip viewTransition immediately
   // with an "InvalidStateError" DOMException, and return viewTransition.
-  // (Layout-dependent checks for rendered principal box / layout containment run during capture in setupViewTransition & activateViewTransition.)
-  if (!rootElement || !rootElement.isConnected) {
+  if (!canHostViewTransition(rootElement)) {
     skipTheViewTransition(
       transition,
       new DOMException(
-        "Skipped ViewTransition because root element is not connected",
+        "Skipped ViewTransition because root element does not qualify to be a view transition scope",
         "InvalidStateError",
       ),
     );
@@ -666,7 +665,20 @@ const handleTransitionFrame = (transition: ViewTransition) => {
   // 1. Let document be transition’s relevant global object’s associated document.
   // @NOTIMPLEMENTED
 
-  // 2. Let hasActiveAnimations be a boolean, initially false.
+  // 2. If transition’s root element does not qualify to be a view transition scope,
+  // then skip the view transition for transition with an "InvalidStateError" DOMException, and return.
+  if (!canHostViewTransition(transition.transitionRoot)) {
+    skipTheViewTransition(
+      transition,
+      new DOMException(
+        "Skipped ViewTransition because root element does not qualify to be a view transition scope",
+        "InvalidStateError",
+      ),
+    );
+    return;
+  }
+
+  // 3. Let hasActiveAnimations be a boolean, initially false.
   const hasActiveAnimations = false;
 
   // 3. For each element of transition’s transition root pseudo-element’s inclusive descendants:

@@ -930,20 +930,31 @@ test.describe("Layout Containment Eligibility (InvalidStateError)", () => {
       svg.appendChild(rect);
       document.body.appendChild(svg);
 
+      const hiddenHost = document.createElement("div");
+      hiddenHost.style.contentVisibility = "hidden";
+      document.body.appendChild(hiddenHost);
+      const hiddenShadow = hiddenHost.attachShadow({ mode: "open" });
+      const shadowChildOfHiddenHost = document.createElement("div");
+      shadowChildOfHiddenHost.textContent = "hidden";
+      hiddenShadow.appendChild(shadowChildOfHiddenHost);
+
       const run = async (el: Element) => {
         let cbRan = false;
         const vt = el.startViewTransition(() => {
           cbRan = true;
         });
+        const avtImmediateSet = el.activeViewTransition === vt;
         let readyErr: string | null = null;
         try {
           await vt.ready;
         } catch (e: any) {
           readyErr = e.name;
         }
-        await vt.finished;
+        const finished = await vt.finished;
         return {
+          avtImmediateSet,
           readyErr,
+          skipped: finished.skipped,
           cbRan,
           avtAfter: el.activeViewTransition,
         };
@@ -960,56 +971,84 @@ test.describe("Layout Containment Eligibility (InvalidStateError)", () => {
         canvas: await run(canvas),
         svg: await run(svg),
         rect: await run(rect),
+        shadowChildOfHiddenHost: await run(shadowChildOfHiddenHost),
       };
     });
 
     expect(result.span).toEqual({
+      avtImmediateSet: false,
       readyErr: "InvalidStateError",
+      skipped: true,
       cbRan: true,
       avtAfter: null,
     });
     expect(result.inlineBlock).toEqual({
+      avtImmediateSet: true,
       readyErr: null,
+      skipped: false,
       cbRan: true,
       avtAfter: null,
     });
     expect(result.displayNone).toEqual({
+      avtImmediateSet: false,
       readyErr: "InvalidStateError",
+      skipped: true,
       cbRan: true,
       avtAfter: null,
     });
     expect(result.childOfNone).toEqual({
+      avtImmediateSet: false,
       readyErr: "InvalidStateError",
+      skipped: true,
       cbRan: true,
       avtAfter: null,
     });
     expect(result.displayContents).toEqual({
+      avtImmediateSet: false,
       readyErr: "InvalidStateError",
+      skipped: true,
       cbRan: true,
       avtAfter: null,
     });
     expect(result.tr).toEqual({
+      avtImmediateSet: false,
       readyErr: "InvalidStateError",
+      skipped: true,
       cbRan: true,
       avtAfter: null,
     });
     expect(result.td).toEqual({
+      avtImmediateSet: true,
       readyErr: null,
+      skipped: false,
       cbRan: true,
       avtAfter: null,
     });
     expect(result.canvas).toEqual({
+      avtImmediateSet: true,
       readyErr: null,
+      skipped: false,
       cbRan: true,
       avtAfter: null,
     });
     expect(result.svg).toEqual({
+      avtImmediateSet: true,
       readyErr: null,
+      skipped: false,
       cbRan: true,
       avtAfter: null,
     });
     expect(result.rect).toEqual({
+      avtImmediateSet: false,
       readyErr: "InvalidStateError",
+      skipped: true,
+      cbRan: true,
+      avtAfter: null,
+    });
+    expect(result.shadowChildOfHiddenHost).toEqual({
+      avtImmediateSet: false,
+      readyErr: "InvalidStateError",
+      skipped: true,
       cbRan: true,
       avtAfter: null,
     });
@@ -1149,6 +1188,41 @@ test.describe("Layout Containment Eligibility (InvalidStateError)", () => {
     expect(result.finished2).toEqual({ skipped: true });
     expect(result.avt3AfterRemove).toBeNull();
     expect(result.finished3).toEqual({ skipped: true });
+  });
+
+  test("It should skip during animating if root element stops qualifying as a view transition scope", async ({
+    page,
+  }) => {
+    const result = await page.evaluate(async () => {
+      const div1 = document.createElement("div");
+      const div2 = document.createElement("div");
+      document.body.appendChild(div1);
+      document.body.appendChild(div2);
+
+      // 1. Becomes display: none after ready
+      const vt1 = div1.startViewTransition(() => {});
+      await vt1.ready;
+      div1.style.display = "none";
+      const finished1 = await vt1.finished;
+
+      // 2. Becomes display: inline after ready
+      const vt2 = div2.startViewTransition(() => {});
+      await vt2.ready;
+      div2.style.display = "inline";
+      const finished2 = await vt2.finished;
+
+      return {
+        finished1,
+        finished2,
+        allCleared:
+          div1.activeViewTransition === null &&
+          div2.activeViewTransition === null,
+      };
+    });
+
+    expect(result.finished1).toEqual({ skipped: true });
+    expect(result.finished2).toEqual({ skipped: true });
+    expect(result.allCleared).toBe(true);
   });
 });
 
