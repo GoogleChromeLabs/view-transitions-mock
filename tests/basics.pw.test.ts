@@ -151,4 +151,62 @@ test.describe("View Transitions Mock Basics", () => {
     expect(result.skippedAfterReadyResult).toEqual({ skipped: true });
     expect(result.rejectedMessage).toBe("boom");
   });
+
+  test("It should resolve finished in its own task via pending-done phase and handle skipTransition during pending-done", async ({
+    page,
+  }) => {
+    const result = await page.evaluate(async () => {
+      // 1. Verify finished is not resolved synchronously during the animation frame,
+      //    and instead resolves in a subsequent task.
+      const events: string[] = [];
+      const t1 = document.startViewTransition(() => {});
+      t1.finished.then((res) => {
+        events.push(`finished:${res.skipped}`);
+      });
+
+      await t1.ready;
+
+      let activeDuringRaf = false;
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          // Mock's rAF ran first and moved t1 to "pending-done" + queued a task
+          activeDuringRaf = document.activeViewTransition === t1;
+          events.push("raf");
+          queueMicrotask(() => {
+            events.push("raf-microtask");
+            resolve();
+          });
+        });
+      });
+
+      const res1 = await t1.finished;
+
+      // 2. Calling skipTransition() while in "pending-done" skips cleanly with { skipped: true }
+      const t2 = document.startViewTransition(() => {});
+      await t2.ready;
+
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          t2.skipTransition();
+          resolve();
+        });
+      });
+
+      const res2 = await t2.finished;
+
+      return {
+        activeDuringRaf,
+        events,
+        res1,
+        res2,
+        finalActive: document.activeViewTransition,
+      };
+    });
+
+    expect(result.activeDuringRaf).toBe(true);
+    expect(result.events).toEqual(["raf", "raf-microtask", "finished:false"]);
+    expect(result.res1).toEqual({ skipped: false });
+    expect(result.res2).toEqual({ skipped: true });
+    expect(result.finalActive).toBeNull();
+  });
 });

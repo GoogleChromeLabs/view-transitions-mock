@@ -562,18 +562,27 @@ const handleTransitionFrame = (transition: ViewTransition) => {
   // 3. For each element of transition’s transition root pseudo-element’s inclusive descendants:
   // @NOTIMPLEMENTED
 
-  // 4. If hasActiveAnimations is false:
-  if (hasActiveAnimations === false) {
-    // 4.1 Set transition’s phase to "done".
-    transition.phase = "done";
+  // 4. If hasActiveAnimations is false and transition’s phase is "animating":
+  if (hasActiveAnimations === false && transition.phase === "animating") {
+    // 4.1 Set transition’s phase to "pending-done".
+    transition.phase = "pending-done";
 
-    // 4.2 Clear view transition transition.
-    clearViewTransition(transition);
+    // 4.2 Queue a global task on the DOM manipulation task source to finish the transition.
+    queueTask(() => {
+      // 4.2.1 If transition’s phase is not "pending-done", then return.
+      if (transition.phase !== "pending-done") return;
 
-    // 4.3 Resolve transition’s finished promise with a ViewTransitionResult whose skipped member is false.
-    transition.finished.resolve({ skipped: false });
+      // 4.2.2 Set transition’s phase to "done".
+      transition.phase = "done";
 
-    // 4.4 Return.
+      // 4.2.3 Clear view transition transition.
+      clearViewTransition(transition);
+
+      // 4.2.4 Resolve transition’s finished promise with a ViewTransitionResult whose skipped member is false.
+      transition.finished.resolve({ skipped: false });
+    });
+
+    // 4.3 Return.
     return;
   }
 

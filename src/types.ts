@@ -47,14 +47,19 @@ interface StartViewTransitionOptions {
 
 interface ViewTransitionTypeSet extends Set<string> {}
 
-// @ref https://drafts.csswg.org/css-view-transitions-1/#viewtransition-phase
+// @ref https://drafts.csswg.org/css-view-transitions-2/#viewtransition-phase
 type ViewTransitionPhase =
-  "pending-capture" | "update-callback-called" | "animating" | "done";
+  | "pending-capture"
+  | "update-callback-called"
+  | "animating"
+  | "pending-done"
+  | "done";
 
 const possibleViewTransitionPhases: ViewTransitionPhase[] = [
   "pending-capture",
   "update-callback-called",
   "animating",
+  "pending-done",
   "done",
 ];
 
