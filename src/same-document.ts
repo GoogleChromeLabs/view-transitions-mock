@@ -19,6 +19,54 @@ let documentActiveViewTransition: ViewTransition | null = null;
 // Elements’ active view transitions (preserves creation order)
 const elementActiveViewTransitions = new Map<Element, ViewTransition>();
 
+// Observe DOM removals to skip active transitions whose root element disconnects.
+// @ref https://drafts.csswg.org/css-view-transitions-2/#view-transition-removing-steps
+// Note: In pure JS, MutationObserver fires at the microtask checkpoint rather than synchronously
+// during DOM removal, which is the closest non-invasive approximation.
+let disconnectObserver: MutationObserver | null = null;
+const observedRoots = new Set<Node>();
+
+const checkDisconnectedTransitions = () => {
+  for (const [element, transition] of [
+    ...elementActiveViewTransitions.entries(),
+  ]) {
+    if (!element.isConnected && transition.phase !== "done") {
+      skipTheViewTransition(
+        transition,
+        new DOMException(
+          "Skipped ViewTransition because root element was disconnected",
+          "InvalidStateError",
+        ),
+      );
+    }
+  }
+};
+
+const observeDisconnectForElement = (element: Element) => {
+  if (typeof MutationObserver === "undefined") return;
+
+  if (!disconnectObserver) {
+    disconnectObserver = new MutationObserver(checkDisconnectedTransitions);
+  }
+
+  let current: Node | null = element;
+  while (current) {
+    const root = current.getRootNode();
+    if (!observedRoots.has(root)) {
+      observedRoots.add(root);
+      disconnectObserver.observe(root, { childList: true, subtree: true });
+    }
+    current = root instanceof ShadowRoot ? root.host : null;
+  }
+};
+
+const maybeDisconnectObserver = () => {
+  if (elementActiveViewTransitions.size === 0 && disconnectObserver) {
+    disconnectObserver.disconnect();
+    observedRoots.clear();
+  }
+};
+
 // Track which transitions have started setup or had their update callback scheduled
 const setupInitiated = new WeakSet<ViewTransition>();
 const updateCallbackScheduled = new WeakSet<ViewTransition>();
@@ -342,6 +390,7 @@ function startViewTransition(
 
   // 8. Set this’s active view transition to viewTransition.
   elementActiveViewTransitions.set(rootElement, transition);
+  observeDisconnectForElement(rootElement);
 
   // 9. If this is the document root element, set document’s active view transition to viewTransition.
   if (rootElement === window.document.documentElement) {
@@ -784,6 +833,7 @@ const clearViewTransition = (transition: ViewTransition) => {
   // 5. If transition’s root element is not null, set transition’s root element’s active view transition to null.
   if (isElementActive && rootElement) {
     elementActiveViewTransitions.delete(rootElement);
+    maybeDisconnectObserver();
   }
 
   // 6. If document’s active view transition is transition, set document’s active view transition to null.

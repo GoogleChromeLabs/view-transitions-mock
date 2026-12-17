@@ -1078,6 +1078,78 @@ test.describe("Layout Containment Eligibility (InvalidStateError)", () => {
     expect(result.err3).toBe("InvalidStateError");
     expect(result.allCleared).toBe(true);
   });
+
+  test("It should skip an active transition when its root element disconnects during pending-capture or animating", async ({
+    page,
+  }) => {
+    const result = await page.evaluate(async () => {
+      // 1. Disconnected during pending-capture (immediately after startViewTransition)
+      const div1 = document.createElement("div");
+      document.body.appendChild(div1);
+      let cb1Ran = false;
+      const vt1 = div1.startViewTransition(() => {
+        cb1Ran = true;
+      });
+      div1.remove();
+      await Promise.resolve(); // flush MutationObserver microtask
+      const avt1AfterRemove = div1.activeViewTransition;
+
+      let err1: string | null = null;
+      try {
+        await vt1.ready;
+      } catch (e: any) {
+        err1 = e.name;
+      }
+      const finished1 = await vt1.finished;
+
+      // 2. Ancestor removed during animating phase (after ready)
+      const wrapper = document.createElement("div");
+      const div2 = document.createElement("div");
+      wrapper.appendChild(div2);
+      document.body.appendChild(wrapper);
+
+      const vt2 = div2.startViewTransition(() => {});
+      await vt2.ready;
+      wrapper.remove();
+      await Promise.resolve(); // flush MutationObserver microtask
+      const avt2AfterRemove = div2.activeViewTransition;
+      const finished2 = await vt2.finished;
+
+      // 3. Shadow DOM child removed during animating phase
+      const host = document.createElement("div");
+      document.body.appendChild(host);
+      const shadow = host.attachShadow({ mode: "open" });
+      const shadowChild = document.createElement("div");
+      shadow.appendChild(shadowChild);
+
+      const vt3 = shadowChild.startViewTransition(() => {});
+      await vt3.ready;
+      shadowChild.remove();
+      await Promise.resolve(); // flush MutationObserver microtask
+      const avt3AfterRemove = shadowChild.activeViewTransition;
+      const finished3 = await vt3.finished;
+
+      return {
+        cb1Ran,
+        avt1AfterRemove,
+        err1,
+        finished1,
+        avt2AfterRemove,
+        finished2,
+        avt3AfterRemove,
+        finished3,
+      };
+    });
+
+    expect(result.cb1Ran).toBe(true);
+    expect(result.avt1AfterRemove).toBeNull();
+    expect(result.err1).toBe("InvalidStateError");
+    expect(result.finished1).toEqual({ skipped: true });
+    expect(result.avt2AfterRemove).toBeNull();
+    expect(result.finished2).toEqual({ skipped: true });
+    expect(result.avt3AfterRemove).toBeNull();
+    expect(result.finished3).toEqual({ skipped: true });
+  });
 });
 
 test.describe("Granular Mode Interoperability (Native Document VT + Mocked Scoped VT)", () => {
