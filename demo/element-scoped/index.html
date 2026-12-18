@@ -110,10 +110,11 @@
       <div class="shell-intro">
         <h2>Element-Scoped View Transitions</h2>
         <p>
-          This demo calls <code>ul.startViewTransition()</code> directly on the
-          clipped list without feature detection. Open the popover and shuffle
-          to see native scoped layering, or register the mock to make it work in
-          browsers without Element-Scoped support.
+          This demo calls <code>register()</code> on load and invokes
+          <code>ul.startViewTransition()</code> directly on the clipped list
+          without feature detection. Open the popover and shuffle to see native
+          scoped layering, or use the controls below to compare mocked and
+          unregistered execution.
         </p>
       </div>
 

@@ -3,11 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
-  initBridge,
-  getSupportStates,
-  runViewTransition,
-} from "../iframe-bridge.js";
+import { initBridge, runViewTransition } from "../iframe-bridge.js";
 
 const listEl = document.getElementById("scoped-list");
 
@@ -81,10 +77,8 @@ listEl?.addEventListener("click", (event) => {
   });
 });
 
-const { scopedState } = getSupportStates();
-const welcome =
-  scopedState === "unsupported"
-    ? 'Element-Scoped View Transitions are not natively supported here. Click "Shuffle" to see the error, then click register() in the sidebar.'
-    : 'Native Element-Scoped View Transitions are supported here. Open the popover and click "Shuffle", or click "forced: true" to compare with the mock.';
-
-initBridge(welcome);
+initBridge(({ scopedState }) =>
+  scopedState === "native"
+    ? 'Native Element-Scoped View Transitions are supported here. Open the popover and click "Shuffle", or click "forced: true" to compare with the mock.'
+    : 'Element-Scoped View Transitions are not natively supported here, so register() mocked them automatically. Click "Shuffle" to try it, or click unregister() to see the unpolyfilled error.',
+);

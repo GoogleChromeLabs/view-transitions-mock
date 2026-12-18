@@ -3,11 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
-  initBridge,
-  getSupportStates,
-  runViewTransition,
-} from "../iframe-bridge.js";
+import { initBridge, runViewTransition } from "../iframe-bridge.js";
 
 const gridEl = document.getElementById("doc-grid");
 
@@ -63,10 +59,8 @@ document.getElementById("btn-skip")?.addEventListener("click", () => {
   });
 });
 
-const { docState } = getSupportStates();
-const welcome =
+initBridge(({ docState }) =>
   docState === "native"
     ? 'Native Document View Transitions are supported here. Click "Shuffle Cards", or click "forced: true" in the sidebar to compare with the non-visual mock.'
-    : 'Document View Transitions are not natively supported here. Click "Shuffle Cards" to see the error, then click register() in the sidebar.';
-
-initBridge(welcome);
+    : 'Document View Transitions are not natively supported here, so register() mocked them automatically. Click "Shuffle Cards" to try it, or click unregister() to see the unpolyfilled error.',
+);

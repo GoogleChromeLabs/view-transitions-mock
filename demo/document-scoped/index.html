@@ -110,11 +110,11 @@
       <div class="shell-intro">
         <h2>Document-Scoped View Transitions</h2>
         <p>
-          This demo calls
+          This demo calls <code>register()</code> on load and invokes
           <code>document.startViewTransition({ update, types })</code> to morph
-          the card layout. Use the controls below to compare native vs. mocked
-          execution, or click <strong>Start &amp; Skip</strong> to verify
-          promise ordering when <code>skipTransition()</code> is called.
+          the card layout. Use the controls below to compare native, mocked, and
+          unregistered execution, or click <strong>Start &amp; Skip</strong> to
+          verify promise ordering when <code>skipTransition()</code> is called.
         </p>
       </div>
 

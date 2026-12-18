@@ -249,6 +249,18 @@ export const runViewTransition = ({
 export const initBridge = (welcomeMessage) => {
   hookConsole();
 
+  // Register the mock on load so the demo works out of the box in all browsers
+  const before = getSupportStates();
+  register();
+  const after = getSupportStates();
+  if (
+    before.docState !== after.docState ||
+    before.typesState !== after.typesState ||
+    before.scopedState !== after.scopedState
+  ) {
+    activePreset = "auto";
+  }
+
   // Apply saved theme immediately
   const applyIframeTheme = (theme) => {
     if (theme === "light" || theme === "dark") {
@@ -268,7 +280,13 @@ export const initBridge = (welcomeMessage) => {
   const sendWelcomeOnce = () => {
     if (welcomed || !welcomeMessage) return;
     welcomed = true;
-    postLog({ kind: "info", badge: "info", message: welcomeMessage });
+    const message =
+      typeof welcomeMessage === "function"
+        ? welcomeMessage(getSupportStates())
+        : welcomeMessage;
+    if (message) {
+      postLog({ kind: "info", badge: "info", message });
+    }
   };
 
   window.addEventListener("message", (event) => {
