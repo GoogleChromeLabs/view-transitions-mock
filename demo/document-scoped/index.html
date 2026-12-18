@@ -11,8 +11,12 @@
     <title>Document-Scoped View Transitions - View Transitions Mock</title>
     <link rel="stylesheet" href="../styles.css" />
     <script>
-      const savedTheme = localStorage.getItem("theme") || "system";
-      document.documentElement.setAttribute("data-theme", savedTheme);
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") {
+          document.documentElement.setAttribute("data-theme", t);
+        }
+      } catch {}
     </script>
   </head>
   <body class="shell-container">
@@ -51,9 +55,17 @@
     <aside class="shell-sidebar">
       <div class="shell-header">
         <a href="../" class="shell-back"><span>&larr;</span> Back</a>
-        <div class="theme-switcher" role="group" aria-label="Theme switcher">
-          <button class="theme-btn" data-mode="light" aria-label="Light Theme">
+        <div class="theme-switcher" role="group" aria-label="Theme">
+          <button
+            type="button"
+            class="theme-btn"
+            data-theme-value="light"
+            aria-label="Light mode"
+            aria-pressed="false"
+            title="Light mode"
+          >
             <svg
+              aria-hidden="true"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -69,27 +81,15 @@
             </svg>
           </button>
           <button
+            type="button"
             class="theme-btn"
-            data-mode="system"
-            aria-label="System Theme"
+            data-theme-value="dark"
+            aria-label="Dark mode"
+            aria-pressed="false"
+            title="Dark mode"
           >
             <svg
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              width="16"
-              height="16"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M9.75 17L9 20h6l-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-              />
-            </svg>
-          </button>
-          <button class="theme-btn" data-mode="dark" aria-label="Dark Theme">
-            <svg
+              aria-hidden="true"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"

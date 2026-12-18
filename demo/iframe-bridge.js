@@ -250,8 +250,19 @@ export const initBridge = (welcomeMessage) => {
   hookConsole();
 
   // Apply saved theme immediately
-  const savedTheme = localStorage.getItem("theme") || "system";
-  document.documentElement.setAttribute("data-theme", savedTheme);
+  const applyIframeTheme = (theme) => {
+    if (theme === "light" || theme === "dark") {
+      document.documentElement.setAttribute("data-theme", theme);
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+  };
+
+  try {
+    applyIframeTheme(localStorage.getItem("theme"));
+  } catch {
+    // Ignore storage errors in restricted browsing contexts
+  }
 
   let welcomed = false;
   const sendWelcomeOnce = () => {
@@ -274,8 +285,8 @@ export const initBridge = (welcomeMessage) => {
       return;
     }
 
-    if (data.type === "vtm-theme" && typeof data.theme === "string") {
-      document.documentElement.setAttribute("data-theme", data.theme);
+    if (data.type === "vtm-theme") {
+      applyIframeTheme(data.theme);
       return;
     }
 

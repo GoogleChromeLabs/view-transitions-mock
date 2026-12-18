@@ -7,9 +7,36 @@ document.addEventListener("DOMContentLoaded", () => {
   const origin = window.location.origin;
   const iframe = document.getElementById("demo-iframe");
 
-  // 1. Theme Switcher (mirrors view-transitions-toolkit)
-  const currentTheme = localStorage.getItem("theme") || "system";
-  const themeButtons = document.querySelectorAll(".theme-btn");
+  // 1. Two-button tri-state Theme Switcher (no selection = system)
+  const storageKey = "theme";
+  const themeButtons = document.querySelectorAll(
+    ".theme-btn[data-theme-value]",
+  );
+
+  const parseTheme = (value) =>
+    value === "light" || value === "dark" ? value : null;
+
+  const getStoredPreference = () => {
+    try {
+      return parseTheme(localStorage.getItem(storageKey));
+    } catch {
+      return null;
+    }
+  };
+
+  const savePreference = (value) => {
+    try {
+      if (value) {
+        localStorage.setItem(storageKey, value);
+      } else {
+        localStorage.removeItem(storageKey);
+      }
+    } catch {
+      // Ignore storage errors in restricted browsing contexts
+    }
+  };
+
+  let currentTheme = getStoredPreference();
 
   const syncIframeTheme = (theme) => {
     if (iframe?.contentWindow) {
@@ -17,25 +44,41 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  const applyTheme = (theme) => {
-    document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("theme", theme);
+  const applyTheme = () => {
+    if (currentTheme) {
+      document.documentElement.setAttribute("data-theme", currentTheme);
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
 
     themeButtons.forEach((btn) => {
-      btn.classList.toggle("active", btn.getAttribute("data-mode") === theme);
+      const isPressed = btn.getAttribute("data-theme-value") === currentTheme;
+      btn.setAttribute("aria-pressed", String(isPressed));
     });
 
-    syncIframeTheme(theme);
+    syncIframeTheme(currentTheme);
   };
 
   themeButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
-      const mode = btn.getAttribute("data-mode");
-      if (mode) applyTheme(mode);
+      const selectedTheme = parseTheme(btn.getAttribute("data-theme-value"));
+      if (!selectedTheme) return;
+
+      currentTheme = currentTheme === selectedTheme ? null : selectedTheme;
+      savePreference(currentTheme);
+      applyTheme();
     });
   });
 
-  applyTheme(currentTheme);
+  window.addEventListener("storage", (event) => {
+    if (event.key !== storageKey && event.key !== null) return;
+    const nextTheme = event.key === null ? null : parseTheme(event.newValue);
+    if (nextTheme === currentTheme) return;
+    currentTheme = nextTheme;
+    applyTheme();
+  });
+
+  applyTheme();
 
   if (!iframe) return;
 
@@ -65,9 +108,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const syncIframe = () => {
-    const theme = localStorage.getItem("theme") || "system";
     if (iframe?.contentWindow) {
-      iframe.contentWindow.postMessage({ type: "vtm-theme", theme }, origin);
+      iframe.contentWindow.postMessage(
+        { type: "vtm-theme", theme: currentTheme },
+        origin,
+      );
       iframe.contentWindow.postMessage({ type: "vtm-sync" }, origin);
     }
   };

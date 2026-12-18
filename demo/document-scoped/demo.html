@@ -11,8 +11,12 @@
     <title>Document-Scoped Card Morph</title>
     <link rel="stylesheet" href="demo.css" />
     <script>
-      const savedTheme = localStorage.getItem("theme") || "system";
-      document.documentElement.setAttribute("data-theme", savedTheme);
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") {
+          document.documentElement.setAttribute("data-theme", t);
+        }
+      } catch {}
     </script>
     <script type="module" src="demo.js"></script>
   </head>

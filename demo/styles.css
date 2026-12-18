@@ -373,20 +373,31 @@ body > .theme-switcher {
   padding: 0.5rem;
   border-radius: 50%;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: var(--transition);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.theme-btn:hover {
+.theme-btn:hover,
+.theme-btn:focus-visible {
   color: var(--text-color);
 }
 
-.theme-btn.active {
+.theme-btn[aria-pressed="true"] {
   background: var(--accent-gradient);
   color: #fff;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+@media (forced-colors: active) {
+  .theme-btn[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    border: 1px solid Highlight;
+  }
 }
 
 /* Code Blocks */
