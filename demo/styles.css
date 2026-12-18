@@ -571,6 +571,12 @@ html[data-theme="light"] .shell-url-bar {
   border-color: rgba(56, 189, 248, 0.4);
 }
 
+.shell-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
 .shell-explanation {
   flex: 1;
   display: flex;
@@ -578,24 +584,28 @@ html[data-theme="light"] .shell-url-bar {
   gap: 0.9rem;
 }
 
-.shell-explanation h2 {
+.shell-intro h2 {
   font-size: 1.6rem;
   font-weight: 700;
   color: var(--text-color);
 }
 
+.shell-intro p,
 .shell-explanation p {
   color: var(--text-secondary);
   line-height: 1.6;
   font-size: 0.95rem;
 }
 
+.shell-intro a,
 .shell-explanation a {
   color: var(--accent-color);
   text-decoration: none;
   font-weight: 600;
 }
 
+.shell-intro a:hover,
+.shell-intro a:focus-visible,
 .shell-explanation a:hover,
 .shell-explanation a:focus-visible {
   text-decoration: underline;
@@ -842,32 +852,46 @@ html[data-theme="light"] .shell-url-bar {
   .shell-container {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     height: auto;
     overflow-y: auto;
   }
 
   .shell-sidebar {
+    display: contents;
+  }
+
+  .shell-header {
     order: 1;
-    width: 100%;
-    max-width: none;
-    min-width: 0;
-    height: auto;
-    border-left: none;
-    border-bottom: 1px solid var(--card-border);
-    padding: 1.75rem;
+    position: static;
+    padding: 1.25rem 1.5rem 0.5rem;
+  }
+
+  .shell-intro {
+    order: 2;
+    padding: 0.5rem 1.5rem 0;
   }
 
   .shell-main {
-    order: 2;
+    order: 3;
     width: 100%;
-    height: 70vh;
-    min-height: 480px;
+    height: clamp(460px, 62vh, 640px);
+    padding: 1.25rem 1.5rem;
+    flex: none;
+  }
+
+  .shell-explanation {
+    order: 4;
+    width: 100%;
     padding: 1.5rem;
+    background: var(--card-bg);
+    border-top: 1px solid var(--card-border);
+    border-bottom: 1px solid var(--card-border);
     flex: none;
   }
 
   .shell-footer.mobile-only {
-    order: 3;
+    order: 5;
     display: block;
     margin-top: 1.5rem;
     padding: 1.5rem;
