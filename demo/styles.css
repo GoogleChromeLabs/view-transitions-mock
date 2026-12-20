@@ -534,6 +534,58 @@ html[data-theme="light"] .shell-url-bar {
   background: transparent;
 }
 
+#nav-maximize .icon-restore {
+  display: none;
+}
+
+#nav-maximize[aria-pressed="true"] .icon-maximize {
+  display: none;
+}
+
+#nav-maximize[aria-pressed="true"] .icon-restore {
+  display: block;
+}
+
+.shell-dialog {
+  border: none;
+  padding: 0;
+  margin: auto;
+  background: transparent;
+  color: inherit;
+  width: calc(100% - clamp(1.5rem, 4vw, 3rem));
+  height: calc(100dvh - clamp(1.5rem, 4dvh, 3rem));
+  max-width: none;
+  max-height: none;
+  border-radius: 20px;
+}
+
+.shell-dialog[open] {
+  display: flex;
+}
+
+.shell-dialog:modal {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.shell-dialog::backdrop {
+  background: rgba(11, 15, 25, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+html[data-theme="light"] .shell-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.5);
+}
+
+@media (prefers-color-scheme: light) {
+  html:not([data-theme="dark"]) .shell-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.5);
+  }
+}
+
 .shell-sidebar {
   width: 46vw;
   max-width: 680px;

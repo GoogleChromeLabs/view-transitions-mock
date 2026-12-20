@@ -241,4 +241,92 @@ document.addEventListener("DOMContentLoaded", () => {
       updateStatus(data.states, data.activePreset ?? null);
     }
   });
+
+  // 5. Maximize / Restore Demo Window in a Modal Dialog
+  const btnMaximize = document.getElementById("nav-maximize");
+  const shellFrame = document.querySelector(".shell-frame");
+  const shellMain = shellFrame?.parentElement;
+
+  if (btnMaximize && shellFrame && shellMain) {
+    const moveNode = (parent, node, referenceNode = null) => {
+      if ("moveBefore" in Element.prototype) {
+        parent.moveBefore(node, referenceNode);
+      } else {
+        parent.insertBefore(node, referenceNode);
+      }
+    };
+
+    const dialog = document.createElement("dialog");
+    dialog.className = "shell-dialog";
+    dialog.setAttribute("closedby", "any");
+    dialog.setAttribute("aria-label", iframe?.title || "Maximized demo");
+    document.body.append(dialog);
+
+    let originalNextSibling = null;
+
+    const syncMaximizeButton = (isMaximized) => {
+      const label = isMaximized ? "Restore size" : "Maximize";
+      btnMaximize.setAttribute("aria-pressed", String(isMaximized));
+      btnMaximize.setAttribute("aria-label", label);
+      btnMaximize.title = label;
+    };
+
+    const maximize = () => {
+      if (dialog.open) return;
+      originalNextSibling = shellFrame.nextSibling;
+      moveNode(dialog, shellFrame, null);
+      dialog.showModal();
+      syncMaximizeButton(true);
+      btnMaximize.focus({ preventScroll: true });
+    };
+
+    const restore = () => {
+      if (shellFrame.parentElement !== shellMain) {
+        moveNode(shellMain, shellFrame, originalNextSibling);
+      }
+      originalNextSibling = null;
+      syncMaximizeButton(false);
+    };
+
+    btnMaximize.addEventListener("click", () => {
+      if (dialog.open) {
+        dialog.close();
+        restore();
+        btnMaximize.focus({ preventScroll: true });
+      } else {
+        maximize();
+      }
+    });
+
+    dialog.addEventListener("close", () => {
+      dialog.returnValue = "";
+      if (shellFrame.parentElement !== shellMain) {
+        restore();
+        btnMaximize.focus({ preventScroll: true });
+      }
+    });
+
+    // Light-dismiss fallback for browsers without closedby support
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      const isOutside = (e) => {
+        const rect = dialog.getBoundingClientRect();
+        return (
+          e.clientX < rect.left ||
+          e.clientX > rect.right ||
+          e.clientY < rect.top ||
+          e.clientY > rect.bottom
+        );
+      };
+      let pressedOutside = false;
+      dialog.addEventListener("pointerdown", (e) => {
+        pressedOutside = e.target === dialog && isOutside(e);
+      });
+      dialog.addEventListener("pointerup", (e) => {
+        if (pressedOutside && e.target === dialog && isOutside(e)) {
+          dialog.close();
+        }
+        pressedOutside = false;
+      });
+    }
+  }
 });
